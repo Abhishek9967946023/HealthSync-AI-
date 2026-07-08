@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HealthSync AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<style>
+  :root{
+    --teal-900:#0B3D3A;
+    --teal-700:#0F6B64;
+    --teal-500:#159A8D;
+    --mint-100:#EAF6F3;
+    --mint-50:#F5FBF9;
+    --coral:#FF6F59;
+    --coral-dark:#E1523D;
+    --amber:#FFB627;
+    --navy:#142B2B;
+    --white:#FFFFFF;
+    --line:#D8E9E5;
+  }
+  *{box-sizing:border-box;}
+  html,body,#root{height:100%;}
+  body{
+    margin:0;
+    background:var(--mint-50);
+    color:var(--navy);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.display{font-family:'Space Grotesk',sans-serif;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  a,button{font-family:inherit;}
+  ::selection{background:var(--amber);color:var(--navy);}
+  *:focus-visible{outline:3px solid var(--amber);outline-offset:2px;}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;}
+  }
+
+
+
+  .app-shell{display:flex;min-height:100vh;position:relative;z-index:1;}
+
+  /* ---------- 3D tilt + lift for interactive surfaces ---------- */
+  .card, .med-card, .chain-node, .stat-card{
+    transform-style:preserve-3d;
+    will-change:transform;
+    transition:transform .12s ease-out, box-shadow .18s ease-out;
+  }
+  .card:hover, .med-card:hover, .chain-node:hover, .stat-card:hover{
+    box-shadow:0 22px 42px -20px rgba(11,61,58,0.35);
+  }
+  @media (prefers-reduced-motion: reduce){
+    .card, .med-card, .chain-node, .stat-card{transform:none !important;}
+  }
+
+  .btn, .chat-send, .nav-item, .presc-form button{
+    transition:transform .12s ease-out, filter .12s ease-out, box-shadow .12s ease-out;
+  }
+  .btn:hover:not(:disabled), .chat-send:hover, .presc-form button:hover{
+    transform:translateY(-2px);
+    box-shadow:0 10px 18px -8px rgba(11,61,58,0.4);
+  }
+  .nav-item:hover{transform:translateX(3px);}
+
+  .capsule{
+    animation:capsule-float 3.4s ease-in-out infinite;
+    transform-style:preserve-3d;
+  }
+  @keyframes capsule-float{
+    0%,100%{transform:translateY(0) rotate(0deg);}
+    50%{transform:translateY(-3px) rotate(8deg);}
+  }
+
+  .ring-value{animation:pop-in .5s cubic-bezier(.2,.9,.3,1.3);}
+  @keyframes pop-in{
+    0%{opacity:0;transform:scale(.7) translateZ(-20px);}
+    100%{opacity:1;transform:scale(1) translateZ(0);}
+  }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar{
+    width:230px;flex-shrink:0;background:var(--teal-900);
+    color:var(--mint-100);display:flex;flex-direction:column;
+    padding:28px 18px;
+    box-shadow:8px 0 30px -14px rgba(11,61,58,0.5);
+    position:relative;z-index:2;
+  }
+  .brand{display:flex;align-items:center;gap:10px;margin-bottom:36px;padding:0 6px;}
+  .brand-mark{
+    width:34px;height:34px;border-radius:10px;
+    background:linear-gradient(135deg,var(--coral),var(--amber));
+    display:flex;align-items:center;justify-content:center;
+    font-weight:700;color:var(--navy);font-family:'Space Grotesk',sans-serif;
+  }
+  .brand-name{font-weight:700;font-size:16px;letter-spacing:-0.01em;}
+  .brand-sub{font-size:10.5px;color:#8FC9C0;letter-spacing:.04em;text-transform:uppercase;}
+
+  .nav-item{
+    display:flex;align-items:center;gap:12px;
+    padding:11px 12px;border-radius:10px;margin-bottom:4px;
+    cursor:pointer;color:#BFE3DC;font-size:14px;font-weight:500;
+    border:1px solid transparent;background:none;width:100%;text-align:left;
+    transition:background .15s ease, color .15s ease;
+  }
+  .nav-item:hover{background:rgba(255,255,255,0.06);color:var(--white);}
+  .nav-item.active{
+    background:var(--mint-100);color:var(--teal-900);font-weight:600;
+  }
+  .nav-icon{width:18px;text-align:center;font-size:15px;}
+
+  .sidebar-footer{margin-top:auto;font-size:11px;color:#6FA79D;line-height:1.5;padding:0 6px;}
+  .pulse-divider{
+    height:20px;margin:18px 6px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='20' viewBox='0 0 200 20'%3E%3Cpath d='M0 10 H70 L80 2 L90 18 L100 10 H200' stroke='%23347F76' stroke-width='2' fill='none'/%3E%3C/svg%3E");
+    background-repeat:repeat-x;background-size:200px 20px;opacity:.6;
+    animation:pulse-scroll 2.6s linear infinite;
+  }
+  @keyframes pulse-scroll{
+    0%{background-position-x:0;}
+    100%{background-position-x:-200px;}
+  }
+
+  /* ---------- Main ---------- */
+  .main{flex:1;padding:32px 40px;max-width:1180px;}
+  .page-header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:26px;flex-wrap:wrap;gap:14px;}
+  .page-title{font-size:26px;font-weight:700;margin:0;letter-spacing:-0.01em;}
+  .page-sub{color:#4C6864;font-size:14px;margin-top:4px;}
+
+  select.patient-picker{
+    padding:9px 14px;border-radius:10px;border:1.5px solid var(--line);
+    background:var(--white);font-weight:600;font-size:13px;color:var(--teal-900);
+  }
+
+  .grid{display:grid;gap:18px;}
+  .grid-4{grid-template-columns:repeat(4,1fr);}
+  .grid-3{grid-template-columns:repeat(3,1fr);}
+  .grid-2{grid-template-columns:1.3fr 1fr;}
+  @media (max-width:980px){ .grid-4,.grid-3,.grid-2{grid-template-columns:1fr;} .app-shell{flex-direction:column;} .sidebar{width:auto;flex-direction:row;overflow-x:auto;} }
+
+  .card{
+    background:var(--white);border:1px solid var(--line);border-radius:16px;
+    padding:20px;
+  }
+  .card-title{font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;color:#4C6864;font-weight:700;margin:0 0 12px 0;}
+
+  /* Health score ring */
+  .score-ring-wrap{display:flex;align-items:center;gap:18px;}
+  .ring-label{font-size:13px;color:#4C6864;}
+  .ring-value{font-size:30px;font-weight:700;font-family:'Space Grotesk',sans-serif;color:var(--teal-900);}
+
+  .metric-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px;}
+  .bar-track{flex:1;height:8px;background:var(--mint-100);border-radius:99px;margin:0 10px;overflow:hidden;}
+  .bar-fill{height:100%;border-radius:99px;background:var(--teal-500);}
+
+  .pill{
+    display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:99px;
+    font-size:11.5px;font-weight:700;letter-spacing:.02em;
+  }
+  .pill-low{background:#E4F6EC;color:#1E8449;}
+  .pill-medium{background:#FFF3D9;color:#946200;}
+  .pill-high{background:#FDE6E2;color:var(--coral-dark);}
+  .pill-ontime{background:#E4F6EC;color:#1E8449;}
+  .pill-delayed{background:#FFF3D9;color:#946200;}
+  .pill-shortage{background:#FDE6E2;color:var(--coral-dark);}
+
+  .med-row{
+    display:flex;align-items:center;gap:14px;padding:13px 4px;border-bottom:1px solid var(--line);
+  }
+  .med-row:last-child{border-bottom:none;}
+  .capsule{
+    width:34px;height:34px;border-radius:17px;flex-shrink:0;
+    background:linear-gradient(180deg,var(--coral) 50%, var(--white) 50%);
+    border:2px solid var(--coral-dark);
+  }
+  .med-time{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:13px;color:var(--teal-900);width:52px;}
+  .med-info{flex:1;}
+  .med-name{font-weight:600;font-size:14px;}
+  .med-instr{font-size:12px;color:#4C6864;}
+  .med-actions{display:flex;gap:6px;}
+  .btn{
+    border:none;border-radius:8px;padding:7px 12px;font-size:12.5px;font-weight:600;
+    cursor:pointer;transition:transform .1s ease, filter .1s ease;
+  }
+  .btn:active{transform:scale(0.96);}
+  .btn-take{background:var(--teal-700);color:var(--white);}
+  .btn-skip{background:var(--mint-100);color:#4C6864;}
+  .btn-snooze{background:#FFF3D9;color:#946200;}
+  .btn:disabled{opacity:.45;cursor:default;}
+  .status-taken{color:#1E8449;font-weight:700;font-size:12.5px;}
+  .status-skipped{color:var(--coral-dark);font-weight:700;font-size:12.5px;}
+  .status-snoozed{color:#946200;font-weight:700;font-size:12.5px;}
+
+  /* Chat */
+  .chat-panel{display:flex;flex-direction:column;height:420px;}
+  .chat-log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px;}
+  .bubble{max-width:82%;padding:10px 14px;border-radius:14px;font-size:13.5px;line-height:1.5;}
+  .bubble-user{align-self:flex-end;background:var(--teal-700);color:var(--white);border-bottom-right-radius:4px;}
+  .bubble-ai{align-self:flex-start;background:var(--mint-100);color:var(--navy);border-bottom-left-radius:4px;}
+  .chat-input-row{display:flex;gap:8px;margin-top:12px;}
+  .chat-input{flex:1;padding:10px 14px;border-radius:10px;border:1.5px solid var(--line);font-size:13.5px;}
+  .chat-send{background:var(--coral);color:var(--white);border:none;border-radius:10px;padding:0 18px;font-weight:700;cursor:pointer;}
+  .ai-badge{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:#8FA6A2;margin-top:2px;}
+  .action-tag{
+    display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;
+    background:#E4F6EC;color:#1E8449;padding:3px 9px;border-radius:99px;margin:2px 4px 0 0;
+  }
+
+  /* Pharmacy */
+  .med-card{border:1px solid var(--line);border-radius:14px;padding:16px;}
+  .med-card-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;}
+  .med-card-name{font-weight:700;font-size:15px;}
+  .med-card-dose{font-size:12px;color:#4C6864;}
+  .reorder-note{font-size:12px;margin-top:8px;padding:8px 10px;border-radius:8px;background:#FDE6E2;color:var(--coral-dark);}
+  .ok-note{font-size:12px;margin-top:8px;padding:8px 10px;border-radius:8px;background:#E4F6EC;color:#1E8449;}
+
+  /* Hospital */
+  .stat-card{text-align:left;}
+  .stat-value{font-size:28px;font-weight:700;font-family:'Space Grotesk',sans-serif;color:var(--teal-900);}
+  .stat-label{font-size:12.5px;color:#4C6864;margin-top:2px;}
+  .stat-bar-track{height:6px;background:var(--mint-100);border-radius:99px;margin-top:10px;overflow:hidden;}
+  .stat-bar-fill{height:100%;background:var(--coral);border-radius:99px;}
+
+  /* Supply chain */
+  .chain-track{display:flex;align-items:center;overflow-x:auto;padding:10px 4px;gap:0;}
+  .chain-node{
+    min-width:150px;background:var(--white);border:1.5px solid var(--line);border-radius:14px;
+    padding:14px;margin-right:6px;
+  }
+  .chain-arrow{color:#9FC4BE;font-size:20px;margin:0 4px;flex-shrink:0;}
+  .chain-stage{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#4C6864;font-weight:700;}
+  .chain-med{font-weight:700;font-size:14px;margin:4px 0;}
+
+  .loading{padding:40px;text-align:center;color:#4C6864;font-size:13px;}
+  .doctor-list-item{
+    display:flex;justify-content:space-between;align-items:center;padding:13px 6px;border-bottom:1px solid var(--line);
+    cursor:pointer;
+  }
+  .doctor-list-item:hover{background:var(--mint-100);}
+  .doctor-list-item:last-child{border-bottom:none;}
+  .factor-tag{
+    display:inline-block;font-size:11.5px;background:var(--mint-100);color:var(--teal-900);
+    padding:4px 9px;border-radius:8px;margin:3px 4px 0 0;
+  }
+  .live-dot{
+    display:inline-block;width:7px;height:7px;border-radius:50%;
+    background:currentColor;margin-right:5px;
+    animation:live-pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes live-pulse{
+    0%,100%{opacity:1;}
+    50%{opacity:.3;}
+  }
+  .presc-form{display:flex;flex-direction:column;gap:8px;margin-top:14px;}
+  .presc-form input, .presc-form textarea{
+    padding:9px 12px;border-radius:8px;border:1.5px solid var(--line);font-size:13px;font-family:inherit;
+  }
+  .presc-form button{
+    background:var(--teal-700);color:var(--white);border:none;border-radius:8px;padding:9px 12px;
+    font-weight:700;cursor:pointer;font-size:13px;
+  }
+</style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script type="text/babel">
+const {useState, useEffect, useRef} = React;
+const API = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" ? "http://localhost:8000" : "https://7f63fb25e39bfd.lhr.life";
+
+function ScoreRing({value}) {
+  const r = 30, c = 2*Math.PI*r;
+  const pct = Math.max(0, Math.min(100, value));
+  const offset = c - (pct/100)*c;
+  const color = pct>=75 ? "#159A8D" : pct>=50 ? "#FFB627" : "#E1523D";
+  return (
+    <svg width="76" height="76" viewBox="0 0 76 76">
+      <circle cx="38" cy="38" r={r} stroke="#EAF6F3" strokeWidth="8" fill="none"/>
+      <circle cx="38" cy="38" r={r} stroke={color} strokeWidth="8" fill="none"
+        strokeDasharray={c} strokeDashoffset={offset} strokeLinecap="round"
+        transform="rotate(-90 38 38)"/>
+    </svg>
+  );
+}
+
+function RiskPill({band}) {
+  const cls = band === "High" ? "pill-high" : band === "Medium" ? "pill-medium" : "pill-low";
+  return <span className={`pill ${cls}`}>{band} risk</span>;
+}
+
+function StatusPill({status}) {
+  if (status === "ontime" || status === "On Time") return <span className="pill pill-ontime">On Time</span>;
+  if (status === "Delayed") return <span className="pill pill-delayed">Delayed</span>;
+  if (status === "Shortage Risk") return <span className="pill pill-shortage">Shortage Risk</span>;
+  return null;
+}
+
+function toolLabel(toolName) {
+  const labels = {
+    log_medication_action: "Updated medication log",
+    check_pharmacy_stock: "Checked pharmacy stock",
+    get_risk_assessment: "Pulled risk assessment",
+    get_today_medications: "Fetched today's schedule",
+  };
+  return labels[toolName] || toolName;
+}
+
+function Sparkline({data, color}) {
+  const w = 240, h = 54;
+  if (!data.length) return <svg width={w} height={h}></svg>;
+  const min = Math.min(...data), max = Math.max(...data);
+  const range = (max - min) || 1;
+  const points = data.map((v, i) => {
+    const x = (i / (Math.max(data.length - 1, 1))) * w;
+    const y = h - ((v - min) / range) * (h - 8) - 4;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(" ");
+  const lastX = ((data.length - 1) / Math.max(data.length - 1, 1)) * w;
+  const lastY = h - ((data[data.length-1] - min) / range) * (h - 8) - 4;
+  return (
+    <svg width="100%" height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" style={{display:"block"}}>
+      <polyline points={points} fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
+      <circle cx={lastX} cy={lastY} r="3.5" fill={color}/>
+    </svg>
+  );
+}
+
+function VitalStat({label, value, unit}) {
+  return (
+    <div>
+      <div style={{fontSize:11.5, color:"#4C6864"}}>{label}</div>
+      <div className="mono" style={{fontWeight:700, fontSize:19}}>
+        {value}<span style={{fontSize:11, fontWeight:500}}> {unit}</span>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Live Wearable / IoT Feed ---------------- */
+function WearableCard({patientId}) {
+  const [readings, setReadings] = useState([]);
+  const [status, setStatus] = useState("connecting"); // connecting | live | offline
+  const wsRef = useRef(null);
+
+  useEffect(() => {
+    if (!patientId) return undefined;
+    let cancelled = false;
+    let reconnectTimer = null;
+    setReadings([]);
+
+    function connect() {
+      setStatus("connecting");
+      const wsProto = API.startsWith("https") ? "wss" : "ws";
+      const wsHost = API.replace(/^https?:\/\//, "");
+      const ws = new WebSocket(`${wsProto}://${wsHost}/ws/wearable/${patientId}`);
+      wsRef.current = ws;
+
+      ws.onopen = () => { if (!cancelled) setStatus("live"); };
+      ws.onmessage = (event) => {
+        if (cancelled) return;
+        const data = JSON.parse(event.data);
+        if (data.type === "history") {
+          setReadings(data.readings);
+        } else if (data.type === "reading") {
+          setReadings(prev => [...prev.slice(-39), data.reading]);
+        }
+      };
+      ws.onclose = () => {
+        if (cancelled) return;
+        setStatus("offline");
+        reconnectTimer = setTimeout(connect, 2500);
+      };
+      ws.onerror = () => { try { ws.close(); } catch (e) {} };
+    }
+
+    connect();
+    return () => {
+      cancelled = true;
+      clearTimeout(reconnectTimer);
+      wsRef.current?.close();
+    };
+  }, [patientId]);
+
+  const latest = readings[readings.length - 1];
+  const hrHistory = readings.map(r => r.heart_rate);
+  const alerts = latest?.alerts || [];
+  const pillClass = status === "live" ? "pill-ontime" : status === "connecting" ? "pill-medium" : "pill-high";
+  const pillText = status === "live" ? "Connected" : status === "connecting" ? "Connecting…" : "Reconnecting…";
+
+  return (
+    <div className="card">
+      <div style={{display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:12}}>
+        <div className="card-title" style={{marginBottom:0}}>Live Wearable Feed</div>
+        <span className={`pill ${pillClass}`}><span className="live-dot"></span>{pillText}</span>
+      </div>
+
+      {!latest ? (
+        <div style={{fontSize:13, color:"#4C6864"}}>Waiting for device signal…</div>
+      ) : (
+        <React.Fragment>
+          <div style={{display:"flex", gap:22, flexWrap:"wrap", marginBottom:14}}>
+            <VitalStat label="Heart Rate" value={latest.heart_rate} unit="bpm"/>
+            <VitalStat label="SpO2" value={latest.spo2} unit="%"/>
+            <VitalStat label="Blood Pressure" value={`${latest.systolic}/${latest.diastolic}`} unit=""/>
+            <VitalStat label="Steps Today" value={latest.steps} unit=""/>
+          </div>
+          <Sparkline data={hrHistory} color="#FF6F59"/>
+          <div style={{display:"flex", justifyContent:"space-between", marginTop:8, fontSize:11.5, color:"#4C6864"}}>
+            <span>Device battery: {latest.battery}%</span>
+            <span>Signal: {latest.signal}</span>
+          </div>
+          {alerts.length > 0 && (
+            <div className="reorder-note" style={{marginTop:10}}>⚠ {alerts.join(" · ")}</div>
+          )}
+        </React.Fragment>
+      )}
+    </div>
+  );
+}
+
+/* ---------------- Sidebar ---------------- */
+function Sidebar({page, setPage}) {
+  const items = [
+    {id:"patient", icon:"◆", label:"Patient"},
+    {id:"doctor", icon:"✚", label:"Doctor Portal"},
+    {id:"pharmacy", icon:"⬡", label:"Pharmacy"},
+    {id:"hospital", icon:"▣", label:"Hospital"},
+    {id:"supply", icon:"⇄", label:"Supply Chain"},
+  ];
+  return (
+    <div className="sidebar">
+      <div className="brand">
+        <div className="brand-mark">H</div>
+        <div>
+          <div className="brand-name">HealthSync AI</div>
+          <div className="brand-sub">Care Ecosystem</div>
+        </div>
+      </div>
+      {items.map(it => (
+        <button key={it.id} className={`nav-item ${page===it.id?"active":""}`} onClick={()=>setPage(it.id)}>
+          <span className="nav-icon">{it.icon}</span>{it.label}
+        </button>
+      ))}
+      <div className="pulse-divider"></div>
+      <div className="sidebar-footer">
+        Demo mode uses seeded data.<br/>AI chat runs on mock logic unless an API key is configured on the backend.
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Patient Page ---------------- */
+function PatientPage() {
+  const [patients, setPatients] = useState([]);
+  const [patientId, setPatientId] = useState(null);
+  const [dash, setDash] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [chatLog, setChatLog] = useState([]);
+  const [chatInput, setChatInput] = useState("");
+  const [sending, setSending] = useState(false);
+  const chatEndRef = useRef(null);
+
+  useEffect(() => {
+    fetch(`${API}/api/patients`).then(r=>r.json()).then(data => {
+      setPatients(data);
+      if (data.length) setPatientId(data[0].id);
+    });
+  }, []);
+
+  const loadDash = (id) => {
+    setLoading(true);
+    fetch(`${API}/api/patient/${id}/dashboard`).then(r=>r.json()).then(d => { setDash(d); setLoading(false); });
+    fetch(`${API}/api/chat/${id}/history`).then(r=>r.json()).then(setChatLog);
+  };
+
+  useEffect(() => { if (patientId) loadDash(patientId); }, [patientId]);
+  useEffect(() => { chatEndRef.current?.scrollIntoView({behavior:"smooth"}); }, [chatLog]);
+
+  const doAction = (logId, action) => {
+    fetch(`${API}/api/patient/log/${logId}/action`, {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({action})
+    }).then(()=> loadDash(patientId));
+  };
+
+  const sendChat = () => {
+    if (!chatInput.trim()) return;
+    const msg = chatInput;
+    setChatLog(prev => [...prev, {role:"user", content:msg}]);
+    setChatInput("");
+    setSending(true);
+    fetch(`${API}/api/chat`, {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({patient_id:patientId, message:msg})
+    }).then(r=>r.json()).then(d => {
+      setChatLog(prev => [...prev, {role:"assistant", content:d.reply, source:d.ai_source, actions:d.actions}]);
+      setSending(false);
+      if (d.actions && d.actions.length > 0) {
+        loadDash(patientId); // reflect any executed action (e.g. dose logged) immediately
+      }
+    }).catch(()=>setSending(false));
+  };
+
+  if (!patientId) return <div className="loading">Loading patients…</div>;
+
+  return (
+    <div>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Patient Dashboard</h1>
+          <div className="page-sub">Today's medicines, live wearable vitals, and your AI care assistant.</div>
+        </div>
+        <select className="patient-picker" value={patientId} onChange={e=>setPatientId(Number(e.target.value))}>
+          {patients.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </select>
+      </div>
+
+      {loading || !dash ? <div className="loading">Loading dashboard…</div> : (
+        <div className="grid grid-2">
+          <div style={{display:"flex", flexDirection:"column", gap:18}}>
+            <div className="card">
+              <div className="card-title">Health Score</div>
+              <div className="score-ring-wrap">
+                <ScoreRing value={dash.patient.health_score}/>
+                <div>
+                  <div className="ring-value">{dash.patient.health_score}<span style={{fontSize:14,color:"#4C6864"}}>/100</span></div>
+                  <RiskPill band={dash.risk.risk_band}/>
+                </div>
+              </div>
+              <div style={{marginTop:16}}>
+                {[["Sleep", dash.patient.sleep_score], ["Exercise", dash.patient.exercise_score], ["Water", dash.patient.water_score]].map(([label,val])=>(
+                  <div className="metric-row" key={label}>
+                    <span style={{width:70}}>{label}</span>
+                    <div className="bar-track"><div className="bar-fill" style={{width:`${val}%`}}></div></div>
+                    <span className="mono">{val}%</span>
+                  </div>
+                ))}
+              </div>
+              <div style={{display:"flex", gap:18, marginTop:14, fontSize:13}}>
+                <div><div style={{color:"#4C6864"}}>Blood Pressure</div><div className="mono" style={{fontWeight:700}}>{dash.patient.blood_pressure}</div></div>
+                <div><div style={{color:"#4C6864"}}>Heart Rate</div><div className="mono" style={{fontWeight:700}}>{dash.patient.heart_rate} bpm</div></div>
+              </div>
+            </div>
+
+            <WearableCard patientId={patientId}/>
+
+            <div className="card">
+              <div className="card-title">Today's Medicines</div>
+              {dash.today_medicines.length === 0 && <div style={{fontSize:13,color:"#4C6864"}}>Nothing scheduled today.</div>}
+              {dash.today_medicines.map(m => (
+                <div className="med-row" key={m.log_id}>
+                  <div className="capsule"></div>
+                  <div className="med-time mono">{m.time}</div>
+                  <div className="med-info">
+                    <div className="med-name">{m.medicine} · {m.dosage}</div>
+                    <div className="med-instr">{m.instructions}</div>
+                  </div>
+                  {m.status === "pending" ? (
+                    <div className="med-actions">
+                      <button className="btn btn-take" onClick={()=>doAction(m.log_id,"take")}>Take now</button>
+                      <button className="btn btn-snooze" onClick={()=>doAction(m.log_id,"snooze")}>Snooze</button>
+                      <button className="btn btn-skip" onClick={()=>doAction(m.log_id,"skip")}>Skip</button>
+                    </div>
+                  ) : (
+                    <span className={`status-${m.status}`}>{m.status === "taken" ? "✓ Taken" : m.status === "skipped" ? "Skipped" : "Snoozed"}</span>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div className="card">
+              <div className="card-title">AI Risk Factors</div>
+              {dash.risk.factors.map((f,i) => <span className="factor-tag" key={i}>{f}</span>)}
+            </div>
+          </div>
+
+          <div className="card chat-panel">
+            <div className="card-title">AI Medication Assistant</div>
+            <div className="chat-log">
+              {chatLog.length===0 && <div style={{fontSize:13,color:"#4C6864"}}>Try "I took my Metformin", "how much Aspirin is left", or "what's my risk score" — this assistant can actually act on your data, not just talk about it.</div>}
+              {chatLog.map((m,i) => (
+                <div key={i}>
+                  <div className={`bubble ${m.role==="user"?"bubble-user":"bubble-ai"}`}>{m.content}</div>
+                  {m.role==="assistant" && m.actions && m.actions.length > 0 && (
+                    <div style={{marginTop:4}}>
+                      {m.actions.map((a,ai) => (
+                        <span key={ai} className="action-tag">⚙ {toolLabel(a.tool)}</span>
+                      ))}
+                    </div>
+                  )}
+                  {m.role==="assistant" && m.source && <div className="ai-badge">{m.source === "claude" ? "Claude" : "Mock AI"}</div>}
+                </div>
+              ))}
+              {sending && <div className="bubble bubble-ai">Thinking…</div>}
+              <div ref={chatEndRef}></div>
+            </div>
+            <div className="chat-input-row">
+              <input className="chat-input" value={chatInput} placeholder="Type a message…"
+                onChange={e=>setChatInput(e.target.value)}
+                onKeyDown={e=>{if(e.key==="Enter") sendChat();}}/>
+              <button className="chat-send" onClick={sendChat}>Send</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------------- Doctor Page ---------------- */
+function DoctorPage() {
+  const [patients, setPatients] = useState([]);
+  const [selected, setSelected] = useState(null);
+  const [detail, setDetail] = useState(null);
+  const [form, setForm] = useState({medicine_name:"", dosage:"", notes:""});
+  const [savedMsg, setSavedMsg] = useState("");
+
+  useEffect(() => {
+    fetch(`${API}/api/doctor/patients`).then(r=>r.json()).then(data => {
+      setPatients(data);
+      if (data.length) setSelected(data[0].id);
+    });
+  }, []);
+
+  const loadDetail = (id) => {
+    fetch(`${API}/api/doctor/patient/${id}`).then(r=>r.json()).then(setDetail);
+  };
+  useEffect(() => { if (selected) loadDetail(selected); }, [selected]);
+
+  const submitPrescription = () => {
+    if (!form.medicine_name || !form.dosage) return;
+    fetch(`${API}/api/doctor/prescription`, {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({patient_id:selected, doctor_id:1, ...form})
+    }).then(r=>r.json()).then(()=>{
+      setForm({medicine_name:"", dosage:"", notes:""});
+      setSavedMsg("Prescription added.");
+      loadDetail(selected);
+      setTimeout(()=>setSavedMsg(""), 2500);
+    });
+  };
+
+  return (
+    <div>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Doctor Portal</h1>
+          <div className="page-sub">Patient history, AI risk scores, and prescriptions.</div>
+        </div>
+      </div>
+      <div className="grid grid-2">
+        <div className="card">
+          <div className="card-title">Patients</div>
+          {patients.map(p => (
+            <div key={p.id} className="doctor-list-item" onClick={()=>setSelected(p.id)}>
+              <div>
+                <div style={{fontWeight:600, fontSize:14}}>{p.name}</div>
+                <div style={{fontSize:12, color:"#4C6864"}}>{p.condition} · Age {p.age}</div>
+              </div>
+              <RiskPill band={p.risk.risk_band}/>
+            </div>
+          ))}
+        </div>
+
+        {detail && (
+          <div style={{display:"flex", flexDirection:"column", gap:18}}>
+            <div className="card">
+              <div className="card-title">{detail.patient.name}</div>
+              <div style={{display:"flex", gap:24, fontSize:13, marginBottom:10}}>
+                <div><div style={{color:"#4C6864"}}>Blood Pressure</div><div className="mono" style={{fontWeight:700}}>{detail.patient.blood_pressure}</div></div>
+                <div><div style={{color:"#4C6864"}}>Heart Rate</div><div className="mono" style={{fontWeight:700}}>{detail.patient.heart_rate} bpm</div></div>
+                <div><div style={{color:"#4C6864"}}>Health Score</div><div className="mono" style={{fontWeight:700}}>{detail.patient.health_score}/100</div></div>
+              </div>
+              <RiskPill band={detail.risk.risk_band}/>
+              <div style={{marginTop:8}}>
+                {detail.risk.factors.map((f,i)=><span className="factor-tag" key={i}>{f}</span>)}
+              </div>
+            </div>
+
+            <div className="card">
+              <div className="card-title">Prescriptions</div>
+              {detail.prescriptions.length===0 && <div style={{fontSize:13,color:"#4C6864"}}>No prescriptions yet.</div>}
+              {detail.prescriptions.map((pr,i) => (
+                <div key={i} style={{padding:"10px 0", borderBottom:"1px solid var(--line)"}}>
+                  <div style={{fontWeight:600, fontSize:14}}>{pr.medicine_name} · {pr.dosage}</div>
+                  <div style={{fontSize:12, color:"#4C6864"}}>{pr.notes} — {pr.doctor}</div>
+                </div>
+              ))}
+              <div className="presc-form">
+                <input placeholder="Medicine name" value={form.medicine_name}
+                  onChange={e=>setForm({...form, medicine_name:e.target.value})}/>
+                <input placeholder="Dosage (e.g. 500 mg)" value={form.dosage}
+                  onChange={e=>setForm({...form, dosage:e.target.value})}/>
+                <textarea placeholder="Notes" rows="2" value={form.notes}
+                  onChange={e=>setForm({...form, notes:e.target.value})}/>
+                <button onClick={submitPrescription}>Add prescription</button>
+                {savedMsg && <div className="ok-note">{savedMsg}</div>}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Pharmacy Page ---------------- */
+function PharmacyPage() {
+  const [meds, setMeds] = useState(null);
+  useEffect(() => { fetch(`${API}/api/pharmacy/inventory`).then(r=>r.json()).then(setMeds); }, []);
+
+  if (!meds) return <div className="loading">Loading inventory…</div>;
+
+  return (
+    <div>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Pharmacy Inventory</h1>
+          <div className="page-sub">Stock levels with AI-forecasted reorder timing.</div>
+        </div>
+      </div>
+      <div className="grid grid-3">
+        {meds.map(m => (
+          <div className="med-card" key={m.id}>
+            <div className="med-card-head">
+              <div>
+                <div className="med-card-name">{m.name}</div>
+                <div className="med-card-dose">{m.dosage}</div>
+              </div>
+              <div className="mono" style={{fontWeight:700, fontSize:20}}>{m.stock}</div>
+            </div>
+            <div className="metric-row" style={{marginBottom:0}}>
+              <span style={{fontSize:12, color:"#4C6864"}}>Est. days remaining</span>
+              <span className="mono" style={{fontWeight:700}}>{m.forecast.days_remaining}d</span>
+            </div>
+            {m.forecast.should_reorder ? (
+              <div className="reorder-note">⚠ Reorder now — suggested qty: {m.forecast.suggested_reorder_qty} units</div>
+            ) : (
+              <div className="ok-note">✓ Stock healthy</div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Hospital Page ---------------- */
+function HospitalPage() {
+  const [stats, setStats] = useState(null);
+  useEffect(() => { fetch(`${API}/api/hospital/dashboard`).then(r=>r.json()).then(setStats); }, []);
+  if (!stats) return <div className="loading">Loading hospital data…</div>;
+
+  const bedPct = Math.round(100*stats.beds_occupied/stats.beds_total);
+  const icuPct = Math.round(100*stats.icu_occupied/stats.icu_total);
+
+  const cards = [
+    {label:"Beds Occupied", value:`${stats.beds_occupied}/${stats.beds_total}`, pct:bedPct},
+    {label:"ICU Occupancy", value:`${stats.icu_occupied}/${stats.icu_total}`, pct:icuPct},
+    {label:"Doctors On Duty", value:stats.doctors_on_duty, pct:null},
+    {label:"Patients Today", value:stats.patients_today, pct:null},
+    {label:"Avg Waiting Time", value:`${stats.avg_waiting_minutes} min`, pct:null},
+    {label:"Ambulances Available", value:stats.ambulances_available, pct:null},
+  ];
+
+  return (
+    <div>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Hospital Dashboard</h1>
+          <div className="page-sub">Live operational snapshot across the facility.</div>
+        </div>
+      </div>
+      <div className="grid grid-3">
+        {cards.map(c => (
+          <div className="card stat-card" key={c.label}>
+            <div className="stat-value">{c.value}</div>
+            <div className="stat-label">{c.label}</div>
+            {c.pct !== null && (
+              <div className="stat-bar-track"><div className="stat-bar-fill" style={{width:`${c.pct}%`}}></div></div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Supply Chain Page ---------------- */
+function SupplyChainPage() {
+  const [nodes, setNodes] = useState(null);
+  useEffect(() => { fetch(`${API}/api/supply-chain`).then(r=>r.json()).then(setNodes); }, []);
+  if (!nodes) return <div className="loading">Loading supply chain…</div>;
+
+  return (
+    <div>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Supply Chain Intelligence</h1>
+          <div className="page-sub">Manufacturer → Distributor → Warehouse → Hospital → Pharmacy</div>
+        </div>
+      </div>
+      <div className="card">
+        <div className="chain-track">
+          {nodes.map((n,i) => (
+            <React.Fragment key={i}>
+              <div className="chain-node">
+                <div className="chain-stage">{n.stage}</div>
+                <div className="chain-med">{n.medicine_name}</div>
+                <div style={{fontSize:12, color:"#4C6864", marginBottom:8}}>
+                  {n.units_in_transit} units · ETA {n.eta_days}d
+                </div>
+                <StatusPill status={n.status}/>
+              </div>
+              {i < nodes.length-1 && <div className="chain-arrow">→</div>}
+            </React.Fragment>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- App ---------------- */
+function App() {
+  const [page, setPage] = useState("patient");
+  return (
+    <div className="app-shell">
+      <Sidebar page={page} setPage={setPage}/>
+      <div className="main">
+        {page === "patient" && <PatientPage/>}
+        {page === "doctor" && <DoctorPage/>}
+        {page === "pharmacy" && <PharmacyPage/>}
+        {page === "hospital" && <HospitalPage/>}
+        {page === "supply" && <SupplyChainPage/>}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+
+<script>
+
+
+/* ---------------- 3D tilt-on-hover for cards ---------------- */
+(function () {
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduceMotion) return;
+
+  const selector = ".card, .med-card, .chain-node, .stat-card";
+  const MAX_TILT = 7;
+
+  document.addEventListener("mousemove", (e) => {
+    const el = e.target.closest(selector);
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const rx = ((y / rect.height) - 0.5) * -MAX_TILT;
+    const ry = ((x / rect.width) - 0.5) * MAX_TILT;
+    el.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) translateZ(2px)`;
+  });
+
+  document.addEventListener("mouseout", (e) => {
+    const el = e.target.closest(selector);
+    if (!el) return;
+    const related = e.relatedTarget;
+    if (related && el.contains(related)) return;
+    el.style.transform = "";
+  });
+})();
+</script>
+</body>
+</html>
